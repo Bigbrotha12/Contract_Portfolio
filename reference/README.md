@@ -34,3 +34,17 @@ Another common use of smart contracts in DeFi is staking. Through staking users 
 ### GameFi: Upgradable-Proxy NFT Application with Interface to IMX L2 ZK-Rollup
 
 This contract is an implementation of an NFT contract with IMX L2 interface for minting new NFT with the ability to be upgraded overtime by the protocol owner. This is achieved through the use of transparent proxy that routes calls it depending on the sender. Thus, the administrator will only have access to set admin variables such as royalty fees, IMX gateway contract will have access only to the minting function, and users will only have access to the basic NFT functionality.
+
+## Build
+
+To install libaries and dependencies for development environment:
+
+```shell
+$ npm install --include=dev
+```
+
+Then build using
+
+```shell
+$ npm run build
+```

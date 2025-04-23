@@ -1,15 +1,10 @@
-[submodule "contracts/forge/lib/forge-std"]
-	path = contracts/forge/lib/forge-std
+[submodule "src/contracts/lib/forge-std"]
+	path = src/contracts/lib/forge-std
 	url = https://github.com/foundry-rs/forge-std
-[submodule "contracts/forge/lib/openzeppelin-contracts"]
-	path = contracts/forge/lib/openzeppelin-contracts
+[submodule "src/contracts/lib/openzeppelin-contracts"]
+	path = src/contracts/lib/openzeppelin-contracts
 	url = https://github.com/OpenZeppelin/openzeppelin-contracts
-[submodule "contracts/lib/foundry-chainlink-toolkit"]
-	path = contracts/lib/foundry-chainlink-toolkit
+[submodule "src/contracts/lib/foundry-chainlink-toolkit"]
+	path = src/contracts/lib/foundry-chainlink-toolkit
 	url = https://github.com/smartcontractkit/foundry-chainlink-toolkit
-[submodule "contracts/lib/openzeppelin-contracts"]
-	path = contracts/lib/openzeppelin-contracts
-	url = https://github.com/openzeppelin/openzeppelin-contracts
-[submodule "contracts/lib/forge-std"]
-	path = contracts/lib/forge-std
-	url = https://github.com/foundry-rs/forge-std
+
