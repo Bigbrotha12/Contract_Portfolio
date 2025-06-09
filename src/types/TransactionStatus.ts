@@ -1,0 +1,1 @@
+export enum TransactionStatus { DRAFT, PENDING, CONFIRMED };

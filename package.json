@@ -6,8 +6,27 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@mui/icons-material": "^7.0.2",
+    "@mui/material": "^7.0.2",
+    "@tailwindcss/postcss": "^4.1.4",
+    "@tanstack/react-query": "^5.75.0",
+    "autoprefixer": "^10.4.21",
+    "connectkit": "^1.9.0",
     "next": "^15.3.1",
+    "postcss": "^8.5.3",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.4",
+    "viem": "^2.28.1",
+    "wagmi": "^2.15.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.14.1",
+    "@types/react": "19.1.2",
+    "eslint": "9.25.1",
+    "eslint-config-next": "15.3.1",
+    "typescript": "5.8.3"
   }
 }
