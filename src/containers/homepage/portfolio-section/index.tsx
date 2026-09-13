@@ -1,3 +1,4 @@
+"use client"
 import { Content } from "@/types/Content"
 import { Button, Card, CardActions, CardHeader, CardMedia, Grid, Link, Typography } from "@mui/material"
 
@@ -14,9 +15,9 @@ export default function PortfolioSection(props: {title: string, id: string, item
                     {
                         props.items.map(content => {
                             return (
-                                <Grid columns={12} >
+                                <Grid columns={12} key={content.title}>
                                 
-                                    <Card key={content.title} sx={{maxHeight: '360px', position: 'relative'}}>
+                                    <Card sx={{maxHeight: '360px', position: 'relative'}}>
                                         <CardHeader title={content.title} titleTypographyProps={{textAlign: 'center', fontFamily: 'inherit'}} />
                                         <CardMedia component='img' image={content.icon || ''} alt='image' />
                                         <CardActions sx={{position: 'absolute', bottom: '12px'}}>

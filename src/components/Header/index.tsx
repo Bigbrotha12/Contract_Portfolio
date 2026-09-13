@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import { Content } from "@/types/Content";
 import { Link } from "@mui/material";
 import { ContainerConstants } from "@/types/ContainerConstants";
 

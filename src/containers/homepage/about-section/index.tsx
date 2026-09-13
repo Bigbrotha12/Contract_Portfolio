@@ -16,7 +16,7 @@ export default function AboutSection(props: {title: string, id: string, items: A
                     {
                         props.items.map((card) => {
                             return (
-                                <Grid columns={12} >
+                                <Grid columns={12} key={card.title}>
                                     <Card>
                                         {card.icon && <CardMedia component='img' src={card.icon} />}
                                         <CardContent sx={{lineHeight: "1.5"}}>{card.content}</CardContent>

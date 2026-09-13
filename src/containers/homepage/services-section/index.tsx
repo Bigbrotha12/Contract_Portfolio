@@ -15,7 +15,7 @@ export default function ServicesSection(props: {title: string, id: string, items
                     {
                         props.items.map((card, index) => {
                             return (
-                                <Grid columns={6}>
+                                <Grid columns={6} key={card.title}>
                                     <div className={`animate__animated animate__delay-${Math.floor(index / 2) + 2}s ${index % 2 === 0 ? 'animate__fadeInLeft' : 'animate__fadeInRight'}`}>
                                     <Card>
                                         <CardHeader

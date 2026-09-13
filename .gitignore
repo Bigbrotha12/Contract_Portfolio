@@ -7,7 +7,6 @@ dist
 
 #dependencies
 node_modules
-src/contracts/lib
 
 #constants
 Constants
@@ -17,7 +16,6 @@ src/assets/References
 
 #config
 .vscode
-.github
 
 # Compiler files
 cache/
@@ -25,9 +23,7 @@ out/
 .next
 
 # Ignores development broadcast logs
-!/broadcast
-/broadcast/*/31337/
-/broadcast/**/dry-run/
+contracts/broadcast/**
 
 # Dotenv file
 .env
