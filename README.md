@@ -1,8 +1,7 @@
 # Smart Contract Portfolio
 
-Production-oriented smart contracts as the centerpiece of a developer
-portfolio, accompanied by a Next.js portfolio site and an interactive
-**contract explorer** for connecting a wallet and calling the contracts.
+Production-oriented smart contracts with an interactive **contract explorer**
+(Next.js site) for connecting a wallet and calling the contracts.
 
 ## Repository layout
 
@@ -14,8 +13,9 @@ Contract_Portfolio/
 │   ├── script/             #   deployment scripts (incl. DeployAll)
 │   ├── docs/               #   per-contract documentation
 │   └── lib/                #   git submodules (forge-std, OZ, chainlink)
-├── src/                    # Next.js portfolio site + contract explorer
-│   ├── app/explorer/       #   interactive contract explorer
+├── src/                    # Next.js contract explorer
+│   ├── app/                #   root page: wallet connect + contract UI
+│   ├── components/         #   explorer UI (wagmi/ConnectKit)
 │   └── config/             #   wagmi config + deployment addresses
 └── .github/workflows/      # CI: forge fmt + build + test
 ```
@@ -51,7 +51,7 @@ forge build
 forge test
 ```
 
-### Portfolio site
+### Website
 
 ```shell
 npm install
@@ -61,9 +61,10 @@ npm run build      # production build
 
 ## Contract explorer
 
-Connect a wallet and interact with all six contracts at **`/explorer`**. The
-page exposes a curated set of read and write functions per contract and resolves
-their addresses from `src/config/deployments.ts`.
+The root page (`/`) is the contract explorer: connect a wallet and interact
+with all six contracts. The page exposes a curated set of read and write
+functions per contract and resolves their addresses from
+`src/config/deployments.ts`.
 
 To run it against a local Anvil node:
 
@@ -80,7 +81,7 @@ cd ..
 # 3. Export the deployed addresses to the frontend config
 npm run deploy:addresses
 
-# 4. Run the site and open /explorer
+# 4. Run the site
 npm run dev
 ```
 

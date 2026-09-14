@@ -1,7 +1,6 @@
 import "@/styles/global.css";
 import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { HeaderConstants, FooterConstants } from "@/app/constants";
+import Providers from "@/components/Providers";
 
 export default function RootLayout({
     children,
@@ -11,9 +10,8 @@ export default function RootLayout({
     return (
       <html lang="en">
         <body>
-          <Header {...HeaderConstants}  />
-          {children}
-          <Footer {...FooterConstants} />
+          <Header />
+          <Providers>{children}</Providers>
         </body>
       </html>
     )
