@@ -1,7 +1,9 @@
 # Smart Contract Portfolio
 
 Production-oriented smart contracts with an interactive **contract explorer**
-(Next.js site) for connecting a wallet and calling the contracts.
+(Next.js site) for connecting a wallet and calling the contracts. Browser
+interactions use the lean **viem + window.ethereum** stack (no wallet-SDK
+framework); reads work before any wallet is connected.
 
 ## Repository layout
 
@@ -15,8 +17,8 @@ Contract_Portfolio/
 │   └── lib/                #   git submodules (forge-std, OZ, chainlink)
 ├── src/                    # Next.js contract explorer
 │   ├── app/                #   root page: wallet connect + contract UI
-│   ├── components/         #   explorer UI (wagmi/ConnectKit)
-│   └── config/             #   wagmi config + deployment addresses
+│   ├── components/         #   explorer UI (viem + window.ethereum)
+│   └── config/             #   ABIs, specs, deployment addresses
 └── .github/workflows/      # CI: forge fmt + build + test
 ```
 
@@ -85,13 +87,13 @@ npm run deploy:addresses
 npm run dev
 ```
 
-In the explorer, connect the **Demo Wallet** (or an injected wallet pointed at
-the Anvil RPC) using the same private key. Try the airdrop: `faucet` → `approve`
-→ `depositERC20` → `claim` (empty proof, since the demo tree has a single
-recipient). The NFT reads go through the proxy and require a non-admin account.
+Browser reads and writes are plain viem calls via your injected wallet's
+`window.ethereum`; connect with the button in the header and approve the chain
+in your wallet. Try the airdrop: `faucet` → `approve` → `depositERC20` → `claim`
+(empty proof, since the demo tree has a single recipient). The NFT reads go
+through the proxy and require a non-admin account.
 
-> Regenerate contract ABIs after changing the contracts with `npm run wagmi`
-> (writes `src/generated.ts`).
+> Regenerate contract ABIs after changing the contracts with `npm run abis` (writes `src/config/abis.ts`).
 
 ## CI
 

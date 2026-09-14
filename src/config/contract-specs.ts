@@ -6,7 +6,7 @@ import {
     familiarProxyAbi,
     ibcBridgeAbi,
     stakerAbi,
-} from "@/generated";
+} from "@/config/abis";
 
 export interface FunctionInput {
     name: string;

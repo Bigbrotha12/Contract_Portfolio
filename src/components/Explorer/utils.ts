@@ -3,6 +3,9 @@ import type { FunctionInput } from "@/config/contract-specs";
 
 const isBytes32 = (v: string) => /^0x[a-fA-F0-9]{64}$/.test(v);
 
+// Max decimal digits a uint256 can hold (~2^256). Guards against pathological pastes.
+const MAX_UINT_DIGITS = 78;
+
 export function parseArg(value: string, input: FunctionInput): unknown {
     const v = value.trim();
 
@@ -36,6 +39,7 @@ export function parseArg(value: string, input: FunctionInput): unknown {
         default:
             if (input.type.startsWith("uint")) {
                 if (!/^\d+(\.\d+)?$/.test(v)) throw new Error(`${input.name}: invalid number`);
+                if (v.length > MAX_UINT_DIGITS) throw new Error(`${input.name}: number too large`);
                 if (input.units) return parseUnits(v, 18);
                 if (v.includes(".")) throw new Error(`${input.name}: expected a whole number`);
                 return BigInt(v);
@@ -50,6 +54,9 @@ export function formatResult(value: unknown, resultUnits?: 18): string {
         return value.toString();
     }
     if (Array.isArray(value)) return value.map((v) => formatResult(v, resultUnits)).join(", ");
+    if (typeof value === "object" && value !== null) {
+        return JSON.stringify(value, (_key, v) => (typeof v === "bigint" ? v.toString() : v));
+    }
     return String(value);
 }
 

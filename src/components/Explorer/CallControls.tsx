@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import type { Abi } from "viem";
-import { useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { Alert, Button, TextField, Typography } from "@mui/material";
 import type { ContractSpec, FunctionSpec } from "@/config/contract-specs";
+import { getChain, getPublicClient, getWalletClient } from "@/lib/chain";
+import { useWallet } from "@/lib/useWallet";
 import { errorMessage, formatResult, parseArg } from "./utils";
 
 function InputFields({
@@ -32,28 +33,37 @@ function InputFields({
 }
 
 export function ReadCall({ spec, fn, address }: { spec: ContractSpec; fn: FunctionSpec; address: `0x${string}` }) {
+    const { chainId } = useWallet();
     const [values, setValues] = useState<Record<string, string>>({});
-    const [args, setArgs] = useState<unknown[] | null>(null);
     const [inputError, setInputError] = useState<string | null>(null);
+    const [result, setResult] = useState<unknown>(undefined);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
 
-    const { data, isFetching, isError, error, refetch } = useReadContract({
-        address,
-        abi: spec.readAbi as Abi,
-        functionName: fn.name as never,
-        args: args as never,
-        query: { enabled: args !== null },
-    });
-
-    function run() {
+    async function run() {
         setInputError(null);
+        setError(null);
+        let args: unknown[];
         try {
-            setArgs(fn.inputs.map((input) => parseArg(values[input.name] ?? "", input)));
-            // Re-running with unchanged inputs still refetches (e.g. to refresh
-            // state after a write transaction).
-            refetch();
+            args = fn.inputs.map((input) => parseArg(values[input.name] ?? "", input));
         } catch (e) {
             setInputError((e as Error).message);
-            setArgs(null);
+            return;
+        }
+        setLoading(true);
+        try {
+            const client = getPublicClient(chainId);
+            const data = await client.readContract({
+                address,
+                abi: spec.readAbi as Abi,
+                functionName: fn.name,
+                args,
+            } as never);
+            setResult(data);
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -62,16 +72,16 @@ export function ReadCall({ spec, fn, address }: { spec: ContractSpec; fn: Functi
             <div className="flex flex-wrap items-center gap-2">
                 <Typography sx={{ fontWeight: 600, minWidth: 160 }}>{fn.name}</Typography>
                 <InputFields inputs={fn.inputs} values={values} onChange={(n, v) => setValues((s) => ({ ...s, [n]: v }))} />
-                <Button variant="outlined" size="small" onClick={run} disabled={isFetching}>
-                    {isFetching ? "..." : "Run"}
+                <Button variant="outlined" size="small" onClick={run} disabled={loading}>
+                    {loading ? "..." : "Run"}
                 </Button>
             </div>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 {fn.description}
             </Typography>
-            {isError && (
+            {error && (
                 <Alert severity="error" sx={{ mt: 1 }}>
-                    {errorMessage(error)}
+                    {error}
                 </Alert>
             )}
             {inputError && (
@@ -79,9 +89,9 @@ export function ReadCall({ spec, fn, address }: { spec: ContractSpec; fn: Functi
                     {inputError}
                 </Alert>
             )}
-            {data !== undefined && args !== null && (
+            {result !== undefined && (
                 <Alert severity="success" sx={{ mt: 1 }}>
-                    <strong>Result:</strong> {formatResult(data, fn.resultUnits)}
+                    <strong>Result:</strong> {formatResult(result, fn.resultUnits)}
                 </Alert>
             )}
         </div>
@@ -89,64 +99,85 @@ export function ReadCall({ spec, fn, address }: { spec: ContractSpec; fn: Functi
 }
 
 export function WriteCall({ spec, fn, address }: { spec: ContractSpec; fn: FunctionSpec; address: `0x${string}` }) {
+    const { isConnected, address: account, chainId, provider } = useWallet();
     const [values, setValues] = useState<Record<string, string>>({});
     const [inputError, setInputError] = useState<string | null>(null);
+    const [hash, setHash] = useState<`0x${string}` | undefined>(undefined);
+    const [txStatus, setTxStatus] = useState<"pending" | "confirmed" | "failed">();
+    const [txError, setTxError] = useState<string | null>(null);
 
-    const { writeContract, data: hash, isPending: isWritePending, error: writeError } = useWriteContract();
-    const { status, isSuccess, isError, error: receiptError } = useWaitForTransactionReceipt({
-        hash,
-        query: { enabled: !!hash },
-    });
-
-    function send() {
+    async function send() {
         setInputError(null);
+        setTxError(null);
+        setHash(undefined);
+        setTxStatus(undefined);
+        if (!provider || !account) return;
+        let args: unknown[];
         try {
-            const args = fn.inputs.map((input) => parseArg(values[input.name] ?? "", input));
-            writeContract({
+            args = fn.inputs.map((input) => parseArg(values[input.name] ?? "", input));
+        } catch (e) {
+            setInputError((e as Error).message);
+            return;
+        }
+        setTxStatus("pending");
+        try {
+            const wallet = getWalletClient(provider, chainId, account);
+            const txHash = await wallet.writeContract({
                 address,
                 abi: spec.writeAbi as Abi,
                 functionName: fn.name,
                 args,
             } as never);
+            setHash(txHash);
+            const publicClient = getPublicClient(chainId);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+            if (receipt.status === "reverted") {
+                setTxStatus("failed");
+                setTxError("Transaction reverted on-chain");
+            } else {
+                setTxStatus("confirmed");
+            }
         } catch (e) {
-            setInputError((e as Error).message);
+            setTxStatus("failed");
+            setTxError(errorMessage(e));
         }
     }
-
-    const pending = isWritePending || (hash && status === "pending");
-    const writeFailed = !!writeError;
-    const errorMessageText = errorMessage(writeError ?? receiptError);
 
     return (
         <div className="border-b border-gray-200 py-3">
             <div className="flex flex-wrap items-center gap-2">
                 <Typography sx={{ fontWeight: 600, minWidth: 160 }}>{fn.name}</Typography>
                 <InputFields inputs={fn.inputs} values={values} onChange={(n, v) => setValues((s) => ({ ...s, [n]: v }))} />
-                <Button variant="contained" size="small" onClick={send} disabled={pending}>
-                    {pending ? "Sending..." : "Send"}
+                <Button variant="contained" size="small" onClick={send} disabled={txStatus === "pending" || !isConnected}>
+                    {txStatus === "pending" ? "Sending..." : "Send"}
                 </Button>
             </div>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 {fn.description}
             </Typography>
-            {isWritePending && (
+            {!isConnected && (
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+                    Connect a wallet to send this transaction.
+                </Typography>
+            )}
+            {txStatus === "pending" && !hash && (
                 <Alert severity="info" sx={{ mt: 1 }}>
                     Awaiting wallet confirmation...
                 </Alert>
             )}
-            {hash && status === "pending" && (
+            {hash && txStatus === "pending" && (
                 <Alert severity="info" sx={{ mt: 1 }}>
-                    Transaction pending: {hash}
+                    Transaction pending on {getChain(chainId).name}: {hash}
                 </Alert>
             )}
-            {isSuccess && (
+            {txStatus === "confirmed" && (
                 <Alert severity="success" sx={{ mt: 1 }}>
                     Transaction confirmed: {hash}
                 </Alert>
             )}
-            {(writeFailed || isError) && (
+            {txStatus === "failed" && txError && (
                 <Alert severity="error" sx={{ mt: 1 }}>
-                    {errorMessageText}
+                    {txError}
                 </Alert>
             )}
             {inputError && (
