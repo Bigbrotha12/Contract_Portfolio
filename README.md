@@ -1,101 +1,56 @@
-# Smart Contract Portfolio
+# Smart contract demos
 
-Production-oriented smart contracts with an interactive **contract explorer**
-(Next.js site) for connecting a wallet and calling the contracts. Browser
-interactions use the lean **viem + window.ethereum** stack (no wallet-SDK
-framework); reads work before any wallet is connected.
+Six Solidity contracts on a public test network, with a site where anyone can use them. Tokens have no value.
 
-## Repository layout
+- [`contracts/`](contracts): the contracts, their tests and the [security review](contracts/SECURITY-REVIEW.md)
+- [`src/`](src): the site (React, Vite and viem), a static page that reads the chain directly
+- [`worker/`](worker): a Cloudflare Worker that serves the site and signs bridge transfers
 
-```
-Contract_Portfolio/
-├── contracts/              # Foundry workspace — the main content
-│   ├── src/                #   contract sources (one folder per sample)
-│   ├── test/               #   Foundry test suites (44 passing tests)
-│   ├── script/             #   deployment scripts (incl. DeployAll)
-│   ├── docs/               #   per-contract documentation
-│   └── lib/                #   git submodules (forge-std, OZ, chainlink)
-├── src/                    # Next.js contract explorer
-│   ├── app/                #   root page: wallet connect + contract UI
-│   ├── components/         #   explorer UI (viem + window.ethereum)
-│   └── config/             #   ABIs, specs, deployment addresses
-└── .github/workflows/      # CI: forge fmt + build + test
-```
+The main network is Base Sepolia. The bridge connects it to Ethereum Sepolia.
 
-## Contracts
+## Run it locally
 
-| # | Category            | Contract                     | Docs                        |
-|---|---------------------|------------------------------|-----------------------------|
-| 1 | DeFi · Token        | ERC20 Demo Token             | [contracts/docs/erc20.md](contracts/docs/erc20.md) |
-| 2 | DeFi · Airdrop      | Merkle Airdrop               | [contracts/docs/merkle-airdrop.md](contracts/docs/merkle-airdrop.md) |
-| 3 | Infrastructure      | Cross-Chain Bridge Gateway   | [contracts/docs/ibc-bridge.md](contracts/docs/ibc-bridge.md) |
-| 4 | DeFi · Staking      | Staking Rewards              | [contracts/docs/staking.md](contracts/docs/staking.md) |
-| 5 | GameFi · Oracle     | Chainlink VRF Coin Flip      | [contracts/docs/oracle.md](contracts/docs/oracle.md) |
-| 6 | GameFi · NFT        | Upgradeable NFT + IMX        | [contracts/docs/upgradable-nft.md](contracts/docs/upgradable-nft.md) |
-
-Start at [contracts/README.md](contracts/README.md) for the full index.
-
-## Getting started
-
-### Prerequisites
-
-- [Foundry](https://book.getfoundry.sh/getting-started/installation) (`forge`, `cast`, `anvil`)
-- Node.js 18+
-
-### Contracts
+Needs Node.js 22 and [Foundry](https://getfoundry.sh).
 
 ```shell
-# Pull pinned dependencies
-git submodule update --init --recursive
-
-cd contracts
-forge build
-forge test
-```
-
-### Website
-
-```shell
+git submodule update --init
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
+npm run local
 ```
 
-## Contract explorer
+This starts two local chains, deploys the contracts and serves the site at http://127.0.0.1:8787. Import one of Anvil's development keys into a browser wallet to use it. The coin flip page has a local-only button that plays the oracle.
 
-The root page (`/`) is the contract explorer: connect a wallet and interact
-with all six contracts. The page exposes a curated set of read and write
-functions per contract and resolves their addresses from
-`src/config/deployments.ts`.
-
-To run it against a local Anvil node:
+## Test
 
 ```shell
-# 1. Start a local chain
-anvil
-
-# 2. Deploy every contract (uses Anvil's default account #0)
-cd contracts
-PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
-  forge script script/DeployAll.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
-cd ..
-
-# 3. Export the deployed addresses to the frontend config
-npm run deploy:addresses
-
-# 4. Run the site
-npm run dev
+npm test                     # Merkle tree and bridge attester
+npm run typecheck
+cd contracts && forge test
 ```
 
-Browser reads and writes are plain viem calls via your injected wallet's
-`window.ethereum`; connect with the button in the header and approve the chain
-in your wallet. Try the airdrop: `faucet` → `approve` → `depositERC20` → `claim`
-(empty proof, since the demo tree has a single recipient). The NFT reads go
-through the proxy and require a non-admin account.
+After changing a contract, run `forge build` in `contracts/` and then `npm run abis`.
 
-> Regenerate contract ABIs after changing the contracts with `npm run abis` (writes `src/config/abis.ts`).
+## Deploy to testnet
 
-## CI
+1. Create a wallet used only for this, then send it test ETH on both networks. Allow 0.05 ETH on Ethereum Sepolia and 0.01 ETH on Base Sepolia.
 
-`.github/workflows/test.yml` runs `forge fmt --check`, `forge build --sizes`,
-and `forge test` on every push and pull request.
+   ```shell
+   cast wallet new ~/.foundry/keystores portfolio
+   ```
+
+2. Deploy and verify the contracts. This also creates the bridge attester's key in `.attester.env`, which is ignored by Git.
+
+   ```shell
+   scripts/deploy-contracts.sh portfolio
+   ```
+
+3. Publish the site. This builds it with the new addresses and uploads the attester key as a Worker secret.
+
+   ```shell
+   npx wrangler login
+   npm run deploy
+   ```
+
+4. Commit `contracts/deployments/*.json`.
+
+If a testnet is reset or replaced, update `src/config/networks.ts` and the chain ids in `Deploy.s.sol`, then repeat the steps with a new salt: `scripts/deploy-contracts.sh portfolio portfolio-2`.

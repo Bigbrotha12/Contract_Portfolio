@@ -2,6 +2,23 @@
 src = "src"
 out = "out"
 libs = ["lib"]
-solc = "0.8.20"
+solc = "0.8.30"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 1000
+fs_permissions = [{ access = "read-write", path = "./deployments" }]
 
-# See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 64
+depth = 64
+fail_on_revert = true
+
+[profile.ci.fuzz]
+runs = 5000
+
+[profile.ci.invariant]
+runs = 256
+depth = 128

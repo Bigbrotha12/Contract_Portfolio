@@ -1,75 +1,42 @@
-# Smart Contract Samples
+# Contracts
 
-A Foundry workspace of production-oriented smart contracts, each paired with a
-test suite and a deploy script. The contracts are the centerpiece of this
-repository.
+A Foundry workspace with six demonstrations. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md) for the review and the known limits.
 
-## Contract index
+| Demo | Source | What it shows |
+|---|---|---|
+| ERC20 token | [`src/token`](src/token) | Faucet, minter roles, EIP-2612 permits, two-step ownership |
+| Staking rewards | [`src/staking`](src/staking) | Constant-cost reward accounting for any number of stakers |
+| Merkle airdrop | [`src/airdrop`](src/airdrop) | Allowlists stored as one hash, with separate escrow per campaign |
+| Cross-chain bridge | [`src/bridge`](src/bridge) | Burn and mint across chains with EIP-712 signed messages |
+| Coin flip | [`src/oracle`](src/oracle) | Chainlink VRF v2.5 with direct funding and safe refunds |
+| Upgradeable NFT | [`src/nft`](src/nft) | UUPS proxies, ERC-7201 storage and fully on-chain artwork |
 
-| # | Category       | Contract                        | Folder               | Docs                        |
-|---|----------------|---------------------------------|----------------------|-----------------------------|
-| 1 | DeFi · Token   | ERC20 Demo Token                | `src/erc20`          | [docs/erc20.md](docs/erc20.md) |
-| 2 | DeFi · Airdrop | Merkle Airdrop                  | `src/airdrop`        | [docs/merkle-airdrop.md](docs/merkle-airdrop.md) |
-| 3 | Infra · Bridge | Cross-Chain Bridge Gateway      | `src/ibc-bridge`     | [docs/ibc-bridge.md](docs/ibc-bridge.md) |
-| 4 | DeFi · Staking | Staking Rewards                 | `src/staking`        | [docs/staking.md](docs/staking.md) |
-| 5 | GameFi · Oracle| Chainlink VRF Coin Flip         | `src/oracle`         | [docs/oracle.md](docs/oracle.md) |
-| 6 | GameFi · NFT   | Upgradeable NFT + IMX           | `src/upgradable-nft` | [docs/upgradable-nft.md](docs/upgradable-nft.md) |
+## Build and test
 
-## Dependencies
-
-The workspace depends on three libraries, pinned as git submodules:
+Needs [Foundry](https://getfoundry.sh) 1.11 or later.
 
 ```shell
-git submodule update --init --recursive
-```
-
-| Submodule                                          | Used for                       |
-|----------------------------------------------------|--------------------------------|
-| `foundry-rs/forge-std`                             | Test/script framework          |
-| `OpenZeppelin/openzeppelin-contracts` (`v5.3.0`)   | ERC20, ERC721, EIP-712, Ownable|
-| `smartcontractkit/foundry-chainlink-toolkit`       | Chainlink VRF v2 + mocks       |
-
-## Build
-
-```shell
+git submodule update --init
 forge build
+forge test
+FOUNDRY_PROFILE=ci forge test   # more fuzz runs, as in CI
+forge coverage --ir-minimum --no-match-coverage '(test|script)/'
 ```
 
-## Test
+`test/invariant` runs random sequences of valid actions across all contracts and checks that every token balance still covers what users are owed.
 
-```shell
-forge test          # full suite
-forge coverage      # coverage report
-```
+## Design notes
+
+**Staking.** `rewardPerToken` only ever grows. Each account stores its value at the last interaction, so rewards are one subtraction and one multiplication. The full reward is transferred in before a program starts.
+
+**Airdrop.** Leaves are `keccak256(keccak256(abi.encode(account, amount)))`, compatible with OpenZeppelin's `StandardMerkleTree`. Hashing twice keeps a leaf from being confused with an inner node.
+
+**Bridge.** `send` burns tokens and emits `Sent`. The attester in [`../worker`](../worker) signs that event for the destination bridge, and anyone can submit the signature to `deliver`. The signature covers both chains, both bridges, the nonce, the recipient and the amount.
+
+**Coin flip.** The player pays the VRF fee in ETH, so there is no subscription to keep funded. Twice the stake is reserved before the request goes out. The contract has no owner.
+
+**NFT.** The factory deploys one ERC-1967 proxy per user. Version 2 adds state in its own ERC-7201 namespace, so it can't collide with version 1.
 
 ## Deploy
 
-Each contract has a script under `script/`:
-
-```shell
-forge script script/<Contract>.s.sol --rpc-url <RPC_URL> --broadcast
-```
-
-To deploy **all** contracts to a local Anvil node in one step (used by the
-frontend explorer):
-
-```shell
-PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
-  forge script script/DeployAll.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
-```
-
-## Structure
-
-```
-contracts/
-├── src/            # contract sources, one folder per sample
-├── test/           # Foundry test suites
-├── script/         # deployment scripts
-├── docs/           # per-contract documentation
-└── lib/            # git submodules (dependencies)
-```
-
-## CI
-
-A GitHub Actions workflow (`.github/workflows/test.yml`) runs
-`forge fmt --check`, `forge build --sizes`, and `forge test` on every push.
+See the [main README](../README.md#deploy-to-testnet). `script/Deploy.s.sol` uses CREATE2, which gives the token and bridge the same address on both chains. Running it again skips whatever is already done.

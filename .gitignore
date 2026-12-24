@@ -1,29 +1,17 @@
-#build
-build
-artifacts
-cache
-typechain-types
-dist
-
-#dependencies
 node_modules
-
-#constants
-Constants
-src/assets/images
-src/assets/icons
-src/assets/References
-
-#config
+dist
+.wrangler
+.dev.vars
+.env
+.attester.env
+.env.*
+*.tsbuildinfo
+.DS_Store
 .vscode
 
-# Compiler files
-cache/
-out/
-.next
+src/generated/deployments.ts
 
-# Ignores development broadcast logs
-contracts/broadcast/**
-
-# Dotenv file
-.env
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/deployments/3133*.json

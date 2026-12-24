@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_PROFILE: ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.11.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Format
+        run: forge fmt --check
+        working-directory: contracts
+      - name: Build
+        run: forge build --sizes
+        working-directory: contracts
+      - name: Test
+        run: forge test
+        working-directory: contracts
+      - name: Site ABIs match the contracts
+        run: npm run abis && git diff --exit-code src/generated/abis.ts
+      - name: Static analysis
+        run: pipx run --spec slither-analyzer==0.11.6 slither . --fail-medium
+        working-directory: contracts
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:local
