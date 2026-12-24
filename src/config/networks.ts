@@ -24,7 +24,7 @@ const pairs: Record<"testnet" | "local", NetworkPair> = {
       rpc: "https://sepolia.base.org",
       confirmations: 30,
       explorer: "https://base-sepolia.blockscout.com",
-      faucet: "https://www.alchemy.com/faucets/base-sepolia",
+      faucet: "https://docs.base.org/base-chain/tools/network-faucets",
     },
     remote: {
       chain: sepolia,
