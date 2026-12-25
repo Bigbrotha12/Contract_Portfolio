@@ -2,6 +2,8 @@
 
 Six Solidity contracts on a public test network, with a site where anyone can use them. Tokens have no value.
 
+**Try it:** https://contract-portfolio.rafael-mendoza64.workers.dev
+
 - [`contracts/`](contracts): the contracts, their tests and the [security review](contracts/SECURITY-REVIEW.md)
 - [`src/`](src): the site (React, Vite and viem), a static page that reads the chain directly
 - [`worker/`](worker): a Cloudflare Worker that serves the site and signs bridge transfers
